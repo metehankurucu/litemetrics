@@ -38,6 +38,7 @@ vi.mock('pg', () => {
       rows: [], rowCount: 0, command: 'SELECT', oid: 0, fields: [],
     }));
     end = vi.fn<() => Promise<void>>(async () => {});
+    on = vi.fn(() => this);
   }
   return { Pool, default: { Pool } };
 });

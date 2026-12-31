@@ -13,6 +13,7 @@
 
 ### `@litemetrics/node`
 
+- **A dropped idle Postgres connection no longer ends the process.** The adapter now listens for the pool's `error` event, which a database restart or failover raises on idle connections. It logs `[postgres] idle connection lost code=...` and the pool reconnects on the next query.
 - **Layers 2 and 3 flag in `standard`.** Layer 1 (signature) still drops. A heuristic or per-IP rate-limit hit is now stored with `bot_flag` and hidden from default reports. On `app` sites `standard` still leaves the per-IP layer off, because an app SDK's 5 s send timer and carrier NAT put many devices on one address; it runs layer 4 there instead, and still drops nothing. `strict` and `shadow` run both on app sites.
 - **Data note: default counts go down on upgrade.** Traffic that layers 2, 3 and 4 now flag stops appearing in default reports. Nothing is deleted: `?includeBots=true` returns the previous totals and `litemetrics bots` counts what was hidden. `BOT_RATE_MAX` counts collect requests (not events) per IP, and one window is shared by every site on the process.
 - **Operators: a site that receives React Native SDK traffic must be typed `app`.** On a mis-typed site the SDK's Android requests now trip the heuristic layer, so `standard` hides them and `strict` drops them (iOS unmeasured). Fix with `PUT /api/sites/:id {"type":"app"}`; the `[site-type-mismatch]` log line names the affected sites.
