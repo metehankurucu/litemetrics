@@ -470,6 +470,22 @@ export class PostgresAdapter implements DBAdapter {
       // Aggregate leases additionally enforce their remaining absolute budget.
       connectionTimeoutMillis: SNAPSHOT_BUILD_TIMEOUT,
     });
+    // An idle client whose connection drops (a database restart, a failover)
+    // makes the pool emit 'error'. Without a listener Node throws it and the
+    // whole process exits. The pool has already discarded that client and opens
+    // a new one on the next checkout, so logging is the only thing left to do.
+    // Never log the error object: pg attaches the client, connection settings
+    // included. A server that shuts down gives a code; a connection that just
+    // closes (network, killed host) has none and logs as "unknown".
+    this.pool.on('error', (error: Error & { code?: unknown }) => {
+      const code = typeof error?.code === 'string' ? error.code : 'unknown';
+      console.error(`[postgres] idle connection lost code=${code}`);
+    });
+    // While a client is checked out the pool takes its own listener off it, so a
+    // drop in the middle of a transaction would still be an unhandled 'error'.
+    // The pending or next query on that client rejects to its caller, which is
+    // where it is handled.
+    this.pool.on('connect', (client) => { client.on('error', () => {}); });
 
     // Event retention is off unless a valid period is configured. A bad value never deletes.
     const requested = options?.eventRetentionDays;
