@@ -475,7 +475,8 @@ export class PostgresAdapter implements DBAdapter {
     // whole process exits. The pool has already discarded that client and opens
     // a new one on the next checkout, so logging is the only thing left to do.
     // Never log the error object: pg attaches the client, connection settings
-    // included.
+    // included. A server that shuts down gives a code; a connection that just
+    // closes (network, killed host) has none and logs as "unknown".
     this.pool.on('error', (error: Error & { code?: unknown }) => {
       const code = typeof error?.code === 'string' ? error.code : 'unknown';
       console.error(`[postgres] idle connection lost code=${code}`);

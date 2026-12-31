@@ -132,6 +132,7 @@ describe('PostgresAdapter when the database drops its connections', () => {
     for (const socket of database.sockets) socket.destroy();
     await vi.waitFor(() => expect(pool.totalCount).toBe(0));
 
+    expect(log.mock.calls).toEqual([['[postgres] idle connection lost code=unknown']]);
     await expect(pool.query('SELECT 2')).resolves.toBeDefined();
   });
 });
