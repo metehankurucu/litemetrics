@@ -480,6 +480,11 @@ export class PostgresAdapter implements DBAdapter {
       const code = typeof error?.code === 'string' ? error.code : 'unknown';
       console.error(`[postgres] idle connection lost code=${code}`);
     });
+    // While a client is checked out the pool takes its own listener off it, so a
+    // drop in the middle of a transaction would still be an unhandled 'error'.
+    // The pending or next query on that client rejects to its caller, which is
+    // where it is handled.
+    this.pool.on('connect', (client) => { client.on('error', () => {}); });
 
     // Event retention is off unless a valid period is configured. A bad value never deletes.
     const requested = options?.eventRetentionDays;
